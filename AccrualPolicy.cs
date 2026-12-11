@@ -12,6 +12,9 @@ namespace PerkKit;
 /// </remarks>
 public static class AccrualPolicy
 {
+    // The first use of any kit type prints the liveness marker.
+    static AccrualPolicy() => KitLive.Announce();
+
     /// <summary>
     /// Whole units earned now, and the remainder to carry into the next event.
     /// </summary>
@@ -41,6 +44,9 @@ public static class AccrualPolicy
 /// </summary>
 public static class ParticipantPolicy
 {
+    // The first use of any kit type prints the liveness marker.
+    static ParticipantPolicy() => KitLive.Announce();
+
     /// <summary>
     /// True when an effect owned by <paramref name="ownerId"/> should trigger against
     /// <paramref name="otherId"/>.

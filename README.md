@@ -18,30 +18,57 @@ returns. That is what makes every rule testable headless.
 | `ProcPolicy.cs` | `ProcRules` (which damage kinds may proc) and `ProcPolicy` (cooldown gating, per-copy scaling). |
 | `AccrualPolicy.cs` | `AccrualPolicy.Accrue` (fractional accrual with carry) and `ParticipantPolicy.AppliesBetween`. |
 | `KillRewardPolicy.cs` | `ResolveReward` — on-kill reward eligibility and amount. |
+| `KitLive.cs` | Prints the `[PerkKit] live` marker once per process. |
 
-No `Log.cs`: nothing here logs.
+No `Log.cs`: the only output is the one-time liveness marker.
 
 ## Install
 
-The repository is private, so whoever installs it needs access to
-`repo.billbert.co`.
-
-As a submodule, if you want `git pull` to bring updates:
-
 ```bash
-git submodule add git@repo.billbert.co:yalt/PerkKit.git addons/PerkKit
+git submodule add git@repo.billbert.co:artifactory/PerkKit.git addons/PerkKit
 ```
 
-Or copy the folder into `res://addons/PerkKit/`. There is no build step and no
-dependencies, so a plain copy works exactly as well and is easier to edit in
-place — which the porting caveats below assume you may want to.
+Submodule only: do not copy or edit the kit's files. If you already committed the
+folder inline, `git rm -r --cached addons/PerkKit` first; `git submodule add`
+refuses a path that is already in the index.
 
-If you already committed the folder inline, `git rm -r --cached addons/PerkKit`
-first; `git submodule add` refuses a path that is already in the index.
+## Wiring
+
+No autoload and no setup step. Call the policies from your own perk code; you
+store the per-player state (last proc time, owned copies):
+
+```csharp
+using Godot;
+using PerkKit;
+
+public partial class ThornsPerk : Node
+{
+    private static readonly ProcRules Rules = new ProcRules().Allow(0, 1);   // prints "[PerkKit] live" once
+    private double _lastProc = -1.0;
+    public int OwnedCopies = 1;
+
+    public void OnHitTaken(int damageKind)
+    {
+        double now = Time.GetTicksMsec() / 1000.0;
+        if (!ProcPolicy.ShouldProc(Rules, damageKind, OwnedCopies, now, _lastProc, cooldownSeconds: 2f))
+            return;
+        _lastProc = now;
+        GD.Print($"thorns burst for {ProcPolicy.ScalePerCopy(10, OwnedCopies)}");
+    }
+
+    public int HealOnKill(int killerId, int victimId, bool allies) =>
+        KillRewardPolicy.ResolveReward(killerId, victimId, allies, OwnedCopies, rewardPerCopy: 5);
+}
+```
+
+Running the game prints `[PerkKit] live` once, when the first `ProcRules` is
+created or any policy class is first used. The kit has no Godot dependency, so
+it writes the marker with `System.Console.WriteLine`, which lands on the same
+stdout as `GD.Print`.
 
 ## Setup
 
-No autoload, no scene. Copy/clone the folder to `res://addons/PerkKit/`.
+No autoload, no scene. Install the submodule (see Install).
 
 Damage kinds are caller-defined `int`s. Register the ones that may proc:
 

@@ -17,6 +17,9 @@ namespace PerkKit;
 /// </remarks>
 public sealed class ProcRules
 {
+    /// <summary>Creates one. The first kit object in a process prints the liveness marker.</summary>
+    public ProcRules() => KitLive.Announce();
+
     private readonly HashSet<int> _procableKinds = new();
 
     /// <summary>Registers a damage kind that may trigger reactive perks.</summary>
@@ -53,6 +56,9 @@ public sealed class ProcRules
 /// </remarks>
 public static class ProcPolicy
 {
+    // The first use of any kit type prints the liveness marker.
+    static ProcPolicy() => KitLive.Announce();
+
     /// <summary>
     /// Whether a reactive burst should fire for this hit.
     /// </summary>

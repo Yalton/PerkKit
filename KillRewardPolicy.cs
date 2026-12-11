@@ -6,6 +6,9 @@ namespace PerkKit;
 /// </summary>
 public static class KillRewardPolicy
 {
+    // The first use of any kit type prints the liveness marker.
+    static KillRewardPolicy() => KitLive.Announce();
+
     /// <summary>
     /// The reward to grant the killer, or 0 if this kill grants nothing.
     /// </summary>
